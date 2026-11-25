@@ -1,0 +1,62 @@
+---
+title: Aggregates, CTEs & Windows
+category: sql
+topic: Querying
+order: 2
+summary: Group rows, name sub-queries with CTEs, and rank or compare rows without collapsing them.
+tags: [group-by, cte, window]
+difficulty: intermediate
+updated: 2026-11-24
+related: [sql/joins, sql/indexes]
+---
+
+## Aggregates
+```sql
+SELECT status,
+       COUNT(*)              AS n,
+       COUNT(DISTINCT user_id) AS users,
+       SUM(total)            AS revenue,
+       AVG(total)            AS avg_order
+FROM orders
+GROUP BY status;
+```
+`WHERE` filters rows before grouping. `HAVING` filters groups after. Aggregates ignore NULLs, except `COUNT(*)`.
+
+## CTEs
+```sql
+WITH recent AS (
+  SELECT * FROM orders WHERE created_at > now() - interval '30 days'
+), by_user AS (
+  SELECT user_id, SUM(total) AS spend FROM recent GROUP BY user_id
+)
+SELECT * FROM by_user WHERE spend > 500;
+```
+A CTE names a step so a long query reads top to bottom.
+
+## Window functions
+A window keeps every row and adds a computed column over a related set of rows.
+
+```sql
+SELECT user_id, created_at, total,
+       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) AS rn,
+       SUM(total)   OVER (PARTITION BY user_id ORDER BY created_at)       AS running,
+       LAG(total)   OVER (PARTITION BY user_id ORDER BY created_at)       AS prev_total
+FROM orders;
+```
+
+| Function | Gives you |
+|---|---|
+| `ROW_NUMBER()` | 1, 2, 3 with no ties |
+| `RANK()` / `DENSE_RANK()` | Ties share a rank (RANK leaves gaps) |
+| `LAG()` / `LEAD()` | Previous / next row's value |
+| `SUM() OVER (...)` | Running totals |
+
+```sql
+-- latest order per user
+SELECT * FROM (
+  SELECT o.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) rn
+  FROM orders o
+) t WHERE rn = 1;
+```
+
+<div class="callout"><strong>Gotcha:</strong> you can't filter on a window function in <code>WHERE</code>. Wrap it in a subquery or CTE, as above.</div>

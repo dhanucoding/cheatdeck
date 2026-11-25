@@ -9,6 +9,7 @@ export const CATEGORIES: Record<string, { label: string; blurb: string; icon: st
     icon: '◈',
     topics: ['Scaling & traffic', 'Data & storage', 'Distributed theory', 'Messaging & APIs', 'Reference'],
   },
+  sql: { label: 'SQL', blurb: 'Queries, joins, windows, and indexes.', icon: '▦', topics: ['Querying', 'Design & performance'] },
   python: { label: 'Python', blurb: 'Idioms and snippets you keep googling.', icon: '◆', topics: ['Basics'] },
 };
 

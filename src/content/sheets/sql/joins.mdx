@@ -1,0 +1,53 @@
+---
+title: Joins & Filtering
+category: sql
+topic: Querying
+order: 1
+featured: true
+summary: SELECT basics, every join type, and the NULL traps that cause wrong results.
+tags: [select, join, "null"]
+difficulty: beginner
+updated: 2026-11-24
+related: [sql/aggregates-windows, sql/indexes]
+---
+
+## Query shape
+```sql
+SELECT   c.name, COUNT(*) AS orders
+FROM     customers c
+JOIN     orders o ON o.customer_id = c.id
+WHERE    o.status = 'paid'
+GROUP BY c.name
+HAVING   COUNT(*) > 5
+ORDER BY orders DESC
+LIMIT    10;
+```
+Written order is above. The engine runs it as **FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT**, which is why you can't use a SELECT alias in WHERE.
+
+## Join types
+| Join | Keeps | Typical use |
+|---|---|---|
+| `INNER JOIN` | Rows matching on both sides | Orders with their customer |
+| `LEFT JOIN` | All left rows, NULLs when no match | Customers, even with no orders |
+| `RIGHT JOIN` | All right rows | Rare; swap the tables and use LEFT |
+| `FULL JOIN` | All rows from both sides | Reconciling two lists |
+| `CROSS JOIN` | Every pair | Generating combinations |
+
+```sql
+-- customers with no orders (anti-join)
+SELECT c.*
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;
+```
+
+## Filtering
+```sql
+WHERE status IN ('paid', 'shipped')
+  AND created_at >= '2026-01-01'
+  AND created_at <  '2027-01-01'   -- half-open range beats BETWEEN for dates
+  AND name LIKE 'Ann%'
+  AND deleted_at IS NULL;
+```
+
+<div class="callout"><strong>Gotcha:</strong> <code>NULL = NULL</code> is not true, it is unknown. Use <code>IS NULL</code>. Also, a <code>WHERE</code> filter on the right table of a <code>LEFT JOIN</code> silently turns it into an inner join. Put that condition in the <code>ON</code> clause instead.</div>

@@ -1,0 +1,43 @@
+---
+title: Indexes & Query Plans
+category: sql
+topic: Design & performance
+order: 1
+summary: What an index does, how to order composite columns, and how to read EXPLAIN.
+tags: [index, explain, performance]
+difficulty: intermediate
+updated: 2026-11-24
+related: [sql/joins, system-design/databases]
+---
+
+## What an index is
+A sorted copy of one or more columns (usually a B-tree) that lets the database jump to rows instead of scanning the table. Reads get faster. Writes and disk use get a little worse for every index you add.
+
+```sql
+CREATE INDEX idx_orders_user_created ON orders (user_id, created_at);
+CREATE UNIQUE INDEX idx_users_email ON users (email);
+```
+
+## Composite index rules
+- **Leftmost prefix**: `(user_id, created_at)` helps filters on `user_id`, or `user_id` plus `created_at`. It does not help `created_at` alone.
+- Put **equality** columns first, then the **range or sort** column.
+- Index what you filter, join and sort on. Not every column.
+
+## What stops an index being used
+| Pattern | Why it hurts | Fix |
+|---|---|---|
+| `WHERE LOWER(email) = ...` | Function on the column | Index the expression, or store it normalised |
+| `WHERE name LIKE '%son'` | Leading wildcard | Full-text or trigram index |
+| `WHERE user_id = '42'` on an int | Implicit cast | Match the types |
+| `SELECT *` | Can't be answered from the index alone | Select only what you need |
+
+## Read the plan
+```sql
+EXPLAIN ANALYZE
+SELECT * FROM orders WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;
+```
+- **Seq Scan** on a big table means no usable index.
+- **Index Scan / Index Only Scan** is what you want.
+- Compare *estimated* rows with *actual* rows. A big gap usually means stale statistics, so run `ANALYZE`.
+
+<div class="callout"><strong>Gotcha:</strong> indexes on low-cardinality columns (a boolean, a status with 3 values) rarely help on their own. Combine them in a composite index or use a partial index such as <code>WHERE status = 'pending'</code>.</div>
