@@ -1,0 +1,55 @@
+---
+title: Python Gotchas
+category: python
+topic: Pitfalls
+order: 1
+featured: true
+summary: The classic traps, such as mutable defaults, late-binding closures, and `is` vs `==`, each with the fix.
+tags: [pitfalls, bugs, interview]
+difficulty: intermediate
+updated: 2026-12-22
+related: [python/dataclasses-typing, python/decorators-context-managers, python/list-comprehensions]
+---
+
+## The usual suspects
+| Trap | What happens | Fix |
+|---|---|---|
+| `def f(x, items=[])` | One list shared by every call | `items=None`, then `items = items or []` inside |
+| `[lambda: i for i in range(3)]` | All return 2 (late binding) | `lambda i=i: i` |
+| `[[0] * 3] * 3` | Three references to one row | `[[0] * 3 for _ in range(3)]` |
+| `if x is 1000` | Identity, not equality | `==` for values, `is` only for `None`/singletons |
+| `except:` | Catches `KeyboardInterrupt` too | `except Exception:` and name the error |
+| Editing a list while looping it | Items skipped | Loop over a copy or build a new list |
+| `a = b` for a list | Same object, not a copy | `b.copy()` or `list(b)` |
+
+## Mutable default, shown
+```python
+def add(x, bucket=[]):
+    bucket.append(x)
+    return bucket
+
+add(1)   # [1]
+add(2)   # [1, 2]   <- surprise
+```
+
+## Copies
+```python
+import copy
+shallow = nested.copy()          # inner lists still shared
+deep    = copy.deepcopy(nested)  # fully independent
+```
+
+## Truthiness
+- Falsy: `None`, `0`, `0.0`, `""`, `[]`, `{}`, `set()`.
+- Check emptiness with `if not items:` and `None` with `if x is None:`. A bare `if x:` fails when `0` or `""` is a valid value.
+
+## Floats and strings
+- `0.1 + 0.2 != 0.3`. Use `math.isclose` or `decimal.Decimal` for money.
+- Build big strings with `"".join(parts)`, not repeated `+=` in a loop.
+- `==` on strings is case-sensitive. Normalise with `.casefold()` for comparisons.
+
+## Imports and scope
+- Circular imports: move the import inside the function, or restructure the shared code.
+- Assigning to a name inside a function makes it local. Use `nonlocal` or `global` to rebind outer names, or avoid it.
+
+<div class="callout"><strong>Gotcha:</strong> <code>a += b</code> on a list mutates in place, but on a tuple or string it creates a new object. Code that "works" with one type can behave differently with another.</div>

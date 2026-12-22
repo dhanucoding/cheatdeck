@@ -1,0 +1,61 @@
+---
+title: Shell Essentials
+category: bash
+topic: Basics
+order: 1
+featured: true
+summary: Navigate, search, pipe, and redirect, plus the one-liners for finding and slicing text.
+tags: [bash, grep, find, pipes]
+difficulty: beginner
+updated: 2026-12-22
+related: [bash/scripting]
+---
+
+## Move and inspect
+```bash
+pwd; ls -lah; cd -               # cd - returns to the previous directory
+mkdir -p a/b/c                   # make parents as needed
+cp -r src dst; mv old new; rm -r dir
+less file; head -n 20 file; tail -f app.log
+wc -l file                       # count lines
+```
+
+## Redirects and pipes
+| Syntax | Meaning |
+|---|---|
+| `cmd > out.txt` | Stdout to file (overwrite) |
+| `cmd >> out.txt` | Append |
+| `cmd 2> err.txt` | Stderr to file |
+| `cmd > all.txt 2>&1` | Both to one file |
+| `cmd1 \| cmd2` | Stdout of 1 becomes stdin of 2 |
+| `cmd < in.txt` | Read stdin from file |
+| `cmd > /dev/null 2>&1` | Discard all output |
+
+## Search
+```bash
+grep -rn "TODO" src/             # recursive, with line numbers
+grep -E "error|warn" app.log     # extended regex
+grep -v "debug"                  # invert match
+find . -name "*.log" -mtime +7   # files older than 7 days
+find . -type f -size +100M
+rg "pattern"                     # ripgrep: faster, respects .gitignore
+```
+
+## Text one-liners
+```bash
+sort file | uniq -c | sort -rn | head      # top repeated lines
+cut -d, -f1,3 data.csv                     # columns 1 and 3
+awk -F, '{sum += $3} END {print sum}' data.csv
+sed -i.bak 's/foo/bar/g' file              # in-place replace, keeps a backup
+tr '[:upper:]' '[:lower:]' < in.txt
+xargs -I{} cp {} /backup < list.txt
+find . -name "*.tmp" -print0 | xargs -0 rm # safe with spaces in names
+```
+
+## Keyboard shortcuts
+`Ctrl+R` search history, `Ctrl+A` / `Ctrl+E` start and end of line, `Ctrl+W` delete a word, `Ctrl+L` clear, `!!` repeat the last command, `sudo !!` re-run it with sudo.
+
+## Permissions
+`chmod +x script.sh` makes it executable. `chmod 640 file` means owner read/write, group read, others none. `chown user:group file` changes the owner.
+
+<div class="callout"><strong>Gotcha:</strong> always quote variables and paths that might contain spaces: <code>rm "$file"</code>, not <code>rm $file</code>. Preview destructive commands first, for example <code>ls</code> or <code>echo</code> the glob before using <code>rm</code>.</div>

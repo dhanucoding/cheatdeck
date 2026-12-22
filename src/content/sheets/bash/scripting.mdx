@@ -1,0 +1,70 @@
+---
+title: Bash Scripting
+category: bash
+topic: Scripting
+order: 1
+summary: A safe script skeleton, plus variables, conditionals, loops, functions, and cleanup.
+tags: [bash, scripts, set-e]
+difficulty: intermediate
+updated: 2026-12-22
+related: [bash/essentials]
+---
+
+## Safe skeleton
+```bash
+#!/usr/bin/env bash
+set -euo pipefail          # stop on error, unset var, or failed pipe stage
+IFS=$'\n\t'
+
+usage() { echo "usage: $0 <file>" >&2; exit 1; }
+[[ $# -ge 1 ]] || usage
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT  # cleanup runs on any exit
+
+main() {
+  local file=$1
+  echo "processing $file"
+}
+main "$@"
+```
+
+## Variables
+```bash
+name="world"; echo "hello, ${name}"
+echo "${port:-8080}"        # default if unset or empty
+echo "${file%.txt}"         # strip suffix
+echo "${path##*/}"          # basename
+today=$(date +%F)           # command substitution
+arr=(a b c); echo "${arr[@]}" "${#arr[@]}"
+```
+Positional arguments: `$1`, `$2`, `$@` (all, keep quoted), `$#` (count), `$?` (last exit code).
+
+## Conditionals
+```bash
+if [[ -f "$file" && -r "$file" ]]; then ...
+elif [[ "$name" == prod-* ]]; then ...      # pattern match
+else ...; fi
+
+(( count > 3 )) && echo "many"              # arithmetic
+```
+| Test | True when |
+|---|---|
+| `-f` / `-d` | Regular file / directory exists |
+| `-z "$s"` / `-n "$s"` | String empty / non-empty |
+| `-eq -lt -gt` | Integer compare (inside `[[ ]]`) |
+| `==` `!=` `=~` | String, pattern, or regex compare |
+
+## Loops
+```bash
+for f in *.log; do gzip "$f"; done
+for i in {1..5}; do echo "$i"; done
+while IFS= read -r line; do echo "$line"; done < input.txt
+```
+
+## Checks and debugging
+- `bash -n script.sh` checks syntax only. `bash -x script.sh` traces each command.
+- Lint with `shellcheck script.sh`. It catches most quoting bugs.
+- `command -v jq >/dev/null || { echo "jq missing"; exit 1; }` checks dependencies.
+
+<div class="callout"><strong>Gotcha:</strong> <code>set -e</code> does not fire inside <code>if</code> conditions, on the left of <code>&amp;&amp;</code>/<code>||</code>, or in pipelines without <code>pipefail</code>. Don't rely on it as your only error handling, and check critical steps explicitly.</div>

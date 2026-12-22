@@ -1,0 +1,60 @@
+---
+title: Branching, Merging & Rebasing
+category: git
+topic: Branching & history
+order: 1
+summary: Create branches, choose between merge and rebase, and resolve conflicts without panic.
+tags: [branch, merge, rebase, conflicts]
+difficulty: intermediate
+updated: 2026-12-22
+related: [git/everyday-commands, git/undo-recovery]
+---
+
+## Branch basics
+```bash
+git switch -c feature/login        # create and switch
+git switch main                    # switch back
+git branch -vv                     # list with upstream and ahead/behind
+git branch -d feature/login        # delete if merged (-D forces)
+git push origin --delete feature/login
+```
+
+## Merge vs rebase
+| Aspect | Merge | Rebase |
+|---|---|---|
+| What it does | Joins histories with a merge commit | Replays your commits on a new base |
+| History | Keeps the true branching shape | Linear and tidy |
+| Rewrites commits | No | Yes (new SHAs) |
+| Safe on shared branches | Yes | No |
+
+```bash
+git switch feature && git rebase main     # bring feature up to date
+git switch main && git merge --no-ff feature
+git merge --squash feature                # one commit, you write the message
+```
+**Rule:** rebase your own unpublished work. Never rebase a branch others have pulled.
+
+## Interactive rebase: tidy before review
+```bash
+git rebase -i HEAD~4
+# pick   keep the commit
+# reword change the message
+# squash fold into the previous commit
+# fixup  squash and discard the message
+# drop   remove it
+```
+`git commit --fixup <sha>` plus `git rebase -i --autosquash` automates the fixups.
+
+## Conflicts
+1. `git status` shows the files marked "both modified".
+2. Edit the file and remove the `<<<<<<<`, `=======` and `>>>>>>>` markers.
+3. `git add <file>`, then `git rebase --continue` (or `git commit` for a merge).
+4. Lost? `git rebase --abort` or `git merge --abort` returns you to where you started.
+
+## Cherry-pick
+```bash
+git cherry-pick <sha>              # copy one commit onto the current branch
+git cherry-pick A^..B              # a range, A through B
+```
+
+<div class="callout"><strong>Gotcha:</strong> after a rebase you must <code>git push --force-with-lease</code>, not plain <code>--force</code>. The lease refuses to overwrite commits a teammate pushed that you haven't seen.</div>

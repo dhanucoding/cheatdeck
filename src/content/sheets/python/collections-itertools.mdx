@@ -1,0 +1,56 @@
+---
+title: "collections & itertools"
+category: python
+topic: Data & types
+order: 2
+summary: The standard-library containers and iterator tools that replace hand-written loops.
+tags: [collections, itertools, stdlib]
+difficulty: intermediate
+updated: 2026-12-22
+related: [python/list-comprehensions, python/dataclasses-typing]
+---
+
+## collections
+```python
+from collections import Counter, defaultdict, deque, OrderedDict
+
+Counter("banana").most_common(2)        # [('a', 3), ('n', 2)]
+
+groups = defaultdict(list)
+for user in users:
+    groups[user.team].append(user)       # no key check needed
+
+q = deque(maxlen=3)                      # O(1) at both ends, auto-evicts
+q.append(1); q.appendleft(0)
+```
+| Type | Use it for |
+|---|---|
+| `Counter` | Frequencies, top-N, multiset math (`a - b`) |
+| `defaultdict` | Grouping, adjacency lists |
+| `deque` | Queues, sliding windows (a list's `pop(0)` is O(n)) |
+| `ChainMap` | Layered config lookups (CLI over env over defaults) |
+
+## itertools
+```python
+from itertools import chain, groupby, islice, product, batched, accumulate, pairwise
+
+chain(a, b)                       # a then b, no copy
+islice(gen, 5)                    # first 5 of any iterator
+product("ab", repeat=2)           # cartesian product
+pairwise([1, 2, 4, 7])            # (1,2) (2,4) (4,7)       3.10+
+batched(range(7), 3)              # (0,1,2) (3,4,5) (6,)    3.12+
+list(accumulate([1, 2, 3, 4]))    # [1, 3, 6, 10]
+
+# groupby needs sorted input
+for team, members in groupby(sorted(users, key=key), key=key):
+    ...
+```
+
+## Handy builtins
+- `zip(a, b, strict=True)` raises if lengths differ (3.10+).
+- `enumerate(xs, start=1)` for numbered output.
+- `any()` / `all()` with a generator stop at the first decisive item.
+- `sorted(xs, key=lambda u: (u.team, -u.age))` sorts by several keys, descending on one.
+- `max(xs, key=len, default=None)` avoids an error on empty input.
+
+<div class="callout"><strong>Gotcha:</strong> <code>groupby</code> only groups <em>consecutive</em> equal keys. Forget to sort first and you get the same key several times.</div>

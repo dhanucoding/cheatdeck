@@ -4,9 +4,10 @@ category: python
 topic: Basics
 order: 1
 summary: Build lists, dicts, and sets in one line, and stream large data lazily.
-tags: [idioms, iterators]
+tags: [idioms, iterators, generators]
 difficulty: beginner
-updated: 2026-11-10
+updated: 2026-12-22
+related: [python/collections-itertools, python/gotchas, python/decorators-context-managers]
 ---
 
 ## Quick forms
@@ -15,9 +16,34 @@ squares = [x * x for x in range(10) if x % 2 == 0]
 lookup  = {u.id: u for u in users}
 unique  = {w.lower() for w in words}
 lazy    = (line.strip() for line in open("big.txt"))   # generator
+flat    = [y for row in grid for y in row]             # nested: outer loop first
 ```
+
+## Conditionals: filter vs choose
+| Goal | Form |
+|---|---|
+| Keep some items | `[x for x in xs if x > 0]` |
+| Transform each item differently | `[x if x > 0 else 0 for x in xs]` |
+
+The `if` **after** the loop filters. The `if/else` **before** the loop picks a value.
+
+## Generators
+```python
+def read_chunks(path, size=1024):
+    with open(path, "rb") as f:
+        while chunk := f.read(size):    # walrus: assign and test
+            yield chunk
+
+first = next(read_chunks("big.bin"), None)   # default avoids StopIteration
+total = sum(len(c) for c in read_chunks("big.bin"))
+```
+- A generator runs only when you ask for the next value, so memory stays flat.
+- `yield from other_gen()` delegates to another iterator.
 
 ## Rules of thumb
 - Use a **generator expression** when you only iterate once.
 - Break into a loop once it needs more than one `if` or nested `for`.
 - `sum(x for x in xs)` needs no extra brackets.
+- Comprehension variables don't leak into the enclosing scope (Python 3).
+
+<div class="callout"><strong>Gotcha:</strong> a generator is exhausted after one pass. Looping over it a second time silently yields nothing. Wrap it in <code>list()</code> if you need to reuse it.</div>

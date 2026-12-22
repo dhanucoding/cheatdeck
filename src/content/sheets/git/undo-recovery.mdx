@@ -1,0 +1,46 @@
+---
+title: Undo & Recovery
+category: git
+topic: Branching & history
+order: 2
+summary: Pick the right undo for each situation, and get "lost" commits back with the reflog.
+tags: [reset, revert, reflog, restore]
+difficulty: intermediate
+updated: 2026-12-22
+related: [git/branching-merging, git/everyday-commands]
+---
+
+## Which undo do I need?
+| Situation | Command |
+|---|---|
+| Discard edits to a file (not committed) | `git restore <file>` |
+| Unstage a file, keep the edits | `git restore --staged <file>` |
+| Fix the last commit (not pushed) | `git commit --amend` |
+| Undo a commit **already pushed** | `git revert <sha>` (adds a new inverse commit) |
+| Throw away local commits, keep the changes | `git reset --soft HEAD~1` |
+| Throw away local commits, unstage the changes | `git reset HEAD~1` (mixed, the default) |
+| Throw away local commits **and** changes | `git reset --hard HEAD~1` |
+| Remove untracked files | `git clean -fdn` (dry run), then `-fd` |
+
+## reset modes
+| Mode | Moves branch | Resets index | Resets working files |
+|---|---|---|---|
+| `--soft` | yes | no | no |
+| `--mixed` | yes | yes | no |
+| `--hard` | yes | yes | **yes** |
+
+## The reflog: your safety net
+```bash
+git reflog                       # every place HEAD has been
+git switch -c rescue <sha>       # make a branch at a lost commit
+git reset --hard HEAD@{2}        # jump back two moves
+```
+The reflog is local and entries expire after about 90 days by default. Commits that were committed once are almost always recoverable.
+
+## Common rescues
+- **Committed on the wrong branch:** `git branch new-branch`, then `git reset --hard HEAD~1` on the wrong one, and switch to `new-branch`.
+- **Deleted a branch:** find its tip in `git reflog`, then `git branch name <sha>`.
+- **Bad merge, not pushed:** `git reset --hard ORIG_HEAD`.
+- **Find which commit broke things:** `git bisect start`, then `git bisect bad` and `git bisect good <sha>`, and repeat. `git bisect reset` ends it.
+
+<div class="callout"><strong>Gotcha:</strong> <code>reset --hard</code> and <code>clean -f</code> destroy <em>uncommitted</em> work for good, and the reflog can't bring it back. Commit or stash first. When unsure, run <code>git clean -n</code> to preview.</div>

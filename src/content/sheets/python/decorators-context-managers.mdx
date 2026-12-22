@@ -1,0 +1,80 @@
+---
+title: Decorators & Context Managers
+category: python
+topic: Functions & patterns
+order: 1
+summary: Wrap behaviour around functions and guarantee cleanup with `with`.
+tags: [decorators, with, functools]
+difficulty: intermediate
+updated: 2026-12-22
+related: [python/gotchas, python/asyncio]
+---
+
+## Decorator template
+```python
+import functools, time
+
+def timed(fn):
+    @functools.wraps(fn)                 # keep name, docstring, signature
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(f"{fn.__name__}: {time.perf_counter() - start:.3f}s")
+    return wrapper
+
+@timed
+def load(): ...
+```
+`@timed` is just `load = timed(load)`.
+
+### With arguments: one more layer
+```python
+def retry(times=3):
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(*a, **kw):
+            for attempt in range(times):
+                try:
+                    return fn(*a, **kw)
+                except ConnectionError:
+                    if attempt == times - 1:
+                        raise
+        return wrapper
+    return deco
+
+@retry(times=5)
+def call_api(): ...
+```
+
+## Built-ins worth knowing
+| Tool | Purpose |
+|---|---|
+| `functools.lru_cache(maxsize=256)` | Memoize pure functions |
+| `functools.cache` | Unbounded memoize (3.9+) |
+| `functools.partial` | Pre-fill some arguments |
+| `@property` | Computed attribute with attribute syntax |
+| `@staticmethod` / `@classmethod` | No instance / receives the class |
+
+## Context managers
+```python
+from contextlib import contextmanager, suppress
+
+@contextmanager
+def temp_dir():
+    path = make_tmp()
+    try:
+        yield path                 # body of the `with` runs here
+    finally:
+        remove(path)               # always runs, even on error
+
+with temp_dir() as p, open(p / "a.txt", "w") as f:
+    f.write("hi")
+
+with suppress(FileNotFoundError):  # ignore one specific error
+    os.remove("old.log")
+```
+A class works too: define `__enter__` and `__exit__(self, exc_type, exc, tb)`. Return `True` from `__exit__` only if you mean to swallow the exception.
+
+<div class="callout"><strong>Gotcha:</strong> forget <code>functools.wraps</code> and every decorated function is named <code>wrapper</code>. Logs, tracebacks and framework routing then break in confusing ways. Also, <code>lru_cache</code> on a method keeps <code>self</code> alive, which can leak memory.</div>

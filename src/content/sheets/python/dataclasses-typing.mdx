@@ -1,0 +1,68 @@
+---
+title: "Dataclasses & Type Hints"
+category: python
+topic: Data & types
+order: 1
+summary: Replace boilerplate classes with dataclasses and annotate code so tools can check it.
+tags: [dataclass, typing, mypy]
+difficulty: beginner
+updated: 2026-12-22
+related: [python/collections-itertools, python/gotchas]
+---
+
+## TL;DR
+A `@dataclass` generates `__init__`, `__repr__` and `__eq__` from annotated fields. Type hints do nothing at runtime. A checker such as `mypy` or `pyright` reads them.
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass(frozen=True, slots=True)
+class Order:
+    id: int
+    items: list[str] = field(default_factory=list)   # never `= []`
+    note: str | None = None
+
+o = Order(1, ["shirt"])
+o.id = 2   # FrozenInstanceError
+```
+
+## Useful options
+| Option | Effect |
+|---|---|
+| `frozen=True` | Immutable and hashable |
+| `slots=True` | Less memory, no stray attributes |
+| `order=True` | Adds `<`, `>` so instances sort by field order |
+| `kw_only=True` | All fields must be passed by keyword |
+| `field(default_factory=...)` | Fresh default per instance |
+
+Use `dataclasses.replace(o, id=3)` to make a modified copy, and `asdict(o)` to get a dict.
+
+## Type hint cheat sheet
+```python
+def fetch(ids: list[int], *, retries: int = 3) -> dict[str, float] | None: ...
+
+from typing import Callable, Iterable, Literal, TypedDict, Protocol
+
+Mode = Literal["r", "w"]
+Handler = Callable[[str], int]
+
+class User(TypedDict):
+    name: str
+    age: int
+
+class Closable(Protocol):          # structural typing: anything with close()
+    def close(self) -> None: ...
+```
+- Built-in generics (`list[int]`, `dict[str, int]`) and `X | None` work on Python 3.10+.
+- Prefer abstract types in parameters (`Iterable[int]`) and concrete ones in return values.
+- `Any` turns checking off for that value. `object` means "anything, but prove it first".
+
+## Dataclass vs the alternatives
+| Need | Use |
+|---|---|
+| Simple data holder | `dataclass` |
+| Immutable, tuple-like | `NamedTuple` |
+| Validation and parsing of untrusted input | `pydantic` models |
+| Dict shape from JSON | `TypedDict` |
+
+<div class="callout"><strong>Gotcha:</strong> a mutable default like <code>items: list = []</code> raises an error in dataclasses, which is a good thing. In a plain function default it silently shares one list across calls (see Python Gotchas).</div>

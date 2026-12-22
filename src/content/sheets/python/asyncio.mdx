@@ -1,0 +1,62 @@
+---
+title: asyncio Basics
+category: python
+topic: Concurrency
+order: 1
+summary: Run many I/O waits at once with async/await, and know when to use threads or processes instead.
+tags: [asyncio, concurrency, threads]
+difficulty: intermediate
+updated: 2026-12-22
+related: [python/decorators-context-managers, python/gotchas]
+---
+
+## Pick the right tool
+| Workload | Use |
+|---|---|
+| Many network or disk waits | `asyncio` (or threads) |
+| Blocking libraries you can't change | `ThreadPoolExecutor` |
+| CPU-heavy work | `ProcessPoolExecutor` (the GIL blocks thread speed-ups) |
+
+## Core pattern
+```python
+import asyncio
+
+async def fetch(i):
+    await asyncio.sleep(1)        # stands in for a network call
+    return i * 2
+
+async def main():
+    results = await asyncio.gather(*(fetch(i) for i in range(10)))
+    print(results)                # about 1 second total, not 10
+
+asyncio.run(main())
+```
+- `async def` makes a coroutine. Calling it only creates the object, and `await` runs it.
+- `await` is where other tasks get a turn. Code between awaits is not interrupted.
+
+## Structured concurrency (3.11+)
+```python
+async with asyncio.TaskGroup() as tg:
+    a = tg.create_task(fetch(1))
+    b = tg.create_task(fetch(2))
+print(a.result(), b.result())     # if one fails, the others are cancelled
+
+async with asyncio.timeout(5):    # raises TimeoutError after 5s
+    await slow_call()
+```
+
+## Limit concurrency
+```python
+sem = asyncio.Semaphore(10)
+
+async def limited(url):
+    async with sem:
+        return await fetch_url(url)
+```
+
+## Calling blocking code
+```python
+data = await asyncio.to_thread(blocking_read, path)   # 3.9+
+```
+
+<div class="callout"><strong>Gotcha:</strong> one blocking call (<code>time.sleep</code>, <code>requests.get</code>, a heavy loop) inside a coroutine freezes <em>every</em> task. Use <code>await asyncio.sleep</code>, an async client such as <code>httpx</code>, or <code>to_thread</code>.</div>

@@ -1,0 +1,53 @@
+---
+title: Everyday Git
+category: git
+topic: Everyday
+order: 1
+featured: true
+summary: The commands you use daily to stage, commit, sync, and inspect, with the flags that matter.
+tags: [git, commit, workflow]
+difficulty: beginner
+updated: 2026-12-22
+related: [git/branching-merging, git/undo-recovery]
+---
+
+## The daily loop
+```bash
+git status -sb                 # short status with branch info
+git add -p                     # stage chunk by chunk (review as you go)
+git commit -m "Fix cart total rounding"
+git pull --rebase              # fetch + replay your commits on top
+git push
+```
+
+## Look around
+| Goal | Command |
+|---|---|
+| What changed, unstaged | `git diff` |
+| What's staged | `git diff --staged` |
+| Compact history | `git log --oneline --graph --decorate -20` |
+| History of one file | `git log -p -- path/to/file` |
+| Who wrote this line | `git blame -L 10,20 file` |
+| Find the commit that added a string | `git log -S"someText" --oneline` |
+| Show one commit | `git show <sha>` |
+
+## Stage and commit
+- `git add -A` stages everything, `git add -u` only tracked files.
+- `git commit --amend --no-edit` folds new staged changes into the last commit. Do this only before you push.
+- `git stash -u` shelves work including untracked files. `git stash pop` brings it back.
+- `git restore --staged <file>` unstages and keeps your edits.
+
+## Remotes
+```bash
+git remote -v
+git fetch --prune              # update refs, drop deleted remote branches
+git push -u origin my-branch   # first push, sets upstream
+git clone --depth 1 <url>      # shallow clone, fast for big repos
+```
+
+## Commit message habits
+1. A short imperative subject line (about 50 characters): "Add retry to payment client".
+2. A blank line, then the *why* in the body if it isn't obvious.
+3. One logical change per commit.
+
+<div class="callout"><strong>Gotcha:</strong> a plain <code>git pull</code> may create a merge commit. Set <code>git config --global pull.rebase true</code> if you prefer a linear history, and agree on it with your team first.</div>
