@@ -9,6 +9,12 @@ export const CATEGORIES: Record<string, { label: string; blurb: string; icon: st
     icon: '◈',
     topics: ['Scaling & traffic', 'Data & storage', 'Distributed theory', 'Messaging & APIs', 'Reference'],
   },
+  python: {
+    label: 'Python',
+    blurb: 'Idioms and snippets you keep googling.',
+    icon: '◆',
+    topics: ['Basics', 'Data & types', 'Functions & patterns', 'Concurrency', 'Pitfalls'],
+  },
   sql: { label: 'SQL', blurb: 'Queries, joins, windows, and indexes.', icon: '▦', topics: ['Querying', 'Design & performance'] },
   git: {
     label: 'Git',
@@ -17,12 +23,6 @@ export const CATEGORIES: Record<string, { label: string; blurb: string; icon: st
     topics: ['Everyday', 'Branching & history'],
   },
   bash: { label: 'Bash', blurb: 'Shell one-liners and safe scripts.', icon: '❯', topics: ['Basics', 'Scripting'] },
-  python: {
-    label: 'Python',
-    blurb: 'Idioms and snippets you keep googling.',
-    icon: '◆',
-    topics: ['Basics', 'Data & types', 'Functions & patterns', 'Concurrency', 'Pitfalls'],
-  },
 };
 
 export const url = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`;
