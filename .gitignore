@@ -3,3 +3,6 @@ dist/
 .astro/
 .DS_Store
 .aiforce_session.json
+.aiforce/
+.aiforce_harness_marker.json
+.aiforce_last_stop.json
