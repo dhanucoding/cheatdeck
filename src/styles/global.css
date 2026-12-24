@@ -45,6 +45,7 @@ table { width: 100%; border-collapse: collapse; font-size: .93rem; margin: 12px 
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
 code { font: .88em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre code { padding: 0; background: none; border-radius: 0; } /* inline-code chip styling must not indent a block's first line */
 .astro-code { padding: 14px; border-radius: 10px; border: 1px solid var(--line); overflow-x: auto; font: 13.5px/1.55 var(--mono); }
 .astro-code, .astro-code span { background-color: var(--code-bg) !important; }
 :root[data-theme='dark'] .astro-code span, :root:not([data-theme='light']) .astro-code span { }
